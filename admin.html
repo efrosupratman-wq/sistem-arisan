@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - Sistem Arisan Digital</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwyNMa5eiqW9Ge_dfOBiqq1PEhOw69xENstLAgsQbyzc_BmadvXn1yxV4hMRouDgk-6/exec";
+  const DEFAULT_LOGO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%231d4ed8'/><text x='50' y='62' font-size='40' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>A</text></svg>";
+</script>
+
+<!-- LOGIN ADMIN -->
+<div id="loginView" class="split-login-bg">
+  <div class="split-login-box">
+    <div class="login-left">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+      <div class="login-left-content">
+        <img id="loginLogo" src="" class="login-brand-logo" alt="Logo Komunitas">
+        <h1>WELCOME</h1>
+        <h2 id="loginCommunityName">KOMUNITAS ARISAN</h2>
+      </div>
+    </div>
+
+    <div class="login-right">
+      <h2>Sign in</h2>
+      <p class="subtitle">Masuk ke Panel Administrator Arisan</p>
+
+      <div class="form-group">
+        <label>User Name</label>
+        <div class="input-icon-wrap">
+          <input type="text" id="logUser" placeholder="Masukkan username admin">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <div class="input-icon-wrap">
+          <input type="password" id="logPass" placeholder="Masukkan password">
+          <button type="button" class="show-toggle" onclick="togglePassVisibility('logPass', this)">SHOW</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn-login-navy" onclick="handleLogin()">Sign in</button>
+      <p id="loginMsg" style="color:#dc2626; font-size:12px; margin-top:10px;"></p>
+    </div>
+  </div>
+</div>
+
+<!-- DASBOR ADMIN -->
+<div id="appView" class="admin-shell" style="display:none;">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <img id="navLogo" src="" alt="Logo">
+      <div>
+        <div class="title" id="navTitle">KOMUNITAS ARISAN</div>
+        <div class="sub">Sistem Arisan & Tagihan</div>
+      </div>
+    </div>
+
+    <div class="sidebar-profile">
+      <div class="avatar-circle" id="adminAvatar">AD</div>
+      <div>
+        <div style="font-size:13px; font-weight:700; color:#fff;" id="adminNameLabel">Administrator</div>
+        <div style="font-size:11px; color:#94a3b8;" id="adminUserLabel">Super Admin</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">Overview</div>
+    <button type="button" class="side-btn active" onclick="switchTab('dashTab', this)">📊 Dashboard</button>
+
+    <div class="sidebar-section-label">Operasional Arisan</div>
+    <button type="button" class="side-btn" onclick="switchTab('jadwalTab', this)">🗓️ Jadwal & Giliran</button>
+    <button type="button" class="side-btn" onclick="switchTab('tagihanTab', this)">💳 Tagihan & Verifikasi</button>
+    <button type="button" class="side-btn" id="menuAkunBtn" onclick="switchTab('anggotaTab', this)">👥 Akun Pengguna</button>
+
+    <div class="sidebar-section-label">Laporan & Sistem</div>
+    <button type="button" class="side-btn" onclick="switchTab('laporanTab', this)">📄 Laporan & Kop Surat</button>
+    <button type="button" class="side-btn" onclick="switchTab('settingTab', this)">⚙️ Pengaturan & Sandi</button>
+
+    <div class="sidebar-footer">
+      <button type="button" class="btn btn-danger" style="width:100%;" onclick="logout()">Keluar</button>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <div class="page-header-bar">
+      <div>
+        <h1 id="welcomeHeader">Welcome back, Administrator!</h1>
+        <p>Ringkasan giliran arisan, tagihan anggota, dan status pembayaran komunitas.</p>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" onclick="bukaFormTambahAnggota()">+ Tambah Anggota</button>
+        <div class="date-right" id="currentDateLabel"></div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashTab" class="section active">
+      <div class="kpi-grid-4">
+        <div class="kpi-box kpi-blue"><div class="kpi-num" id="statAnggota">0</div><div class="kpi-lbl">Total Anggota</div></div>
+        <div class="kpi-box kpi-green"><div class="kpi-num" id="statLunasCount">0</div><div class="kpi-lbl">Tagihan Lunas</div></div>
+        <div class="kpi-box kpi-orange"><div class="kpi-num" id="statPendingCount">0</div><div class="kpi-lbl">Pending / Belum Bayar</div></div>
+        <div class="kpi-box kpi-red"><div class="kpi-num" id="statJadwal">0</div><div class="kpi-lbl">Jadwal Giliran</div></div>
+      </div>
+
+      <div class="dash-split-grid">
+        <div class="card">
+          <div class="card-title">📋 Jadwal Giliran & Penerima Arisan</div>
+          <div class="card-sub">Satu bulan dapat diatur untuk 1 orang maupun 2+ penerima sesuai input admin</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Periode</th><th>Tanggal</th><th>Penerima</th><th>Rekening Tujuan</th><th>Nominal</th></tr></thead>
+              <tbody id="dashJadwalBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📈 Statistik Nominal Tagihan</div>
+          <div class="card-sub" id="totalNominalSummary">Total Kas Terdata: Rp 0</div>
+          <div class="bar-chart" id="barChartArea"></div>
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:10px;">
+            <span id="lblLunasRp">Lunas: Rp 0</span>
+            <span id="lblBelumRp">Belum: Rp 0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JADWAL & GILIRAN -->
+    <div id="jadwalTab" class="section">
+      <div class="card">
+        <div class="card-title">Atur Jadwal Giliran (1 atau 2+ Orang per Bulan) & Terbitkan Tagihan</div>
+        <div class="card-sub">Setiap anggota otomatis mendapat form tagihan saat tanggal arisan ditentukan.</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Bulan / Tahun</label><input type="text" id="jdwBulan" placeholder="Contoh: Desember 2026"></div>
+          <div class="form-group"><label>Tanggal Arisan</label><input type="date" id="jdwTanggal"></div>
+          <div class="form-group"><label>Nominal Tagihan per Anggota (Rp)</label><input type="number" id="jdwNominal" value="500000"></div>
+        </div>
+        <div class="form-group">
+          <label>Pilih Penerima Giliran Bulan Ini (Bisa Centang 1 Orang atau 2+ Orang):</label>
+          <div id="checkboxPenerima" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; padding:10px; border:1px solid var(--border); border-radius:8px; background:#f8fafc;"></div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="simpanJadwal()">Terbitkan Jadwal & Form Tagihan</button>
+      </div>
+    </div>
+
+    <!-- TAGIHAN & VERIFIKASI -->
+    <div id="tagihanTab" class="section">
+      <div class="card">
+        <div class="card-title">Daftar Tagihan Seluruh Anggota</div>
+        <div class="card-sub">Verifikasi pembayaran yang masuk via DANA, myBCA, BNI, Mandiri, atau BRI.</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tanggal</th><th>Anggota</th><th>Penerima Arisan</th><th>Rekening Tujuan</th><th>Nominal</th><th>Metode</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody id="adminTagihanBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- AKUN PENGGUNA -->
+    <div id="anggotaTab" class="section">
+      <div class="card">
+        <div class="card-title" id="formAnggotaTitle">➕ Tambah Akun Anggota / Admin Baru</div>
+        <div class="card-sub">Isi data anggota beserta rekening penerima (DANA, myBCA, BNI, Mandiri, BRI) lalu klik Simpan Akun.</div>
+        <input type="hidden" id="usrId">
+        <div class="form-grid">
+          <div class="form-group"><label>Nama Lengkap *</label><input type="text" id="usrNama" placeholder="Nama lengkap"></div>
+          <div class="form-group"><label>Username Login *</label><input type="text" id="usrUsername" placeholder="Username"></div>
+          <div class="form-group"><label>Password Login *</label><input type="text" id="usrPassword" placeholder="Password"></div>
+          <div class="form-group"><label>No. HP</label><input type="text" id="usrHp" placeholder="0812..."></div>
+          <div class="form-group">
+            <label>Role</label>
+            <select id="usrRole"><option value="user">user</option><option value="admin">admin</option></select>
+          </div>
+          <div class="form-group">
+            <label>Bank / E-Wallet Penerima</label>
+            <select id="usrBank">
+              <option value="DANA">DANA</option>
+              <option value="myBCA">myBCA</option>
+              <option value="BNI">BNI</option>
+              <option value="Mandiri">Mandiri</option>
+              <option value="BRI">BRI</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Nomor Rekening / No. DANA</label><input type="text" id="usrRek" placeholder="Nomor rekening/HP"></div>
+          <div class="form-group"><label>Atas Nama</label><input type="text" id="usrAn" placeholder="Atas nama rekening"></div>
+        </div>
+        <button type="button" class="btn btn-success" id="btnSimpanAnggota" onclick="simpanAnggota()">Simpan Akun Baru</button>
+        <button type="button" class="btn btn-outline" onclick="resetFormAnggota()">Reset</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Daftar Akun Pengguna</div>
+        <div class="card-sub">Klik Lihat atau Salin pada kolom Password untuk mengecek atau memberikan sandi login ke pengguna.</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>Username</th>
+                <th>Password</th>
+                <th>Role</th>
+                <th>Rekening / DANA</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="anggotaBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- LAPORAN -->
+    <div id="laporanTab" class="section">
+      <div class="card">
+        <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <div class="card-title" style="margin:0;">Laporan Resmi Arisan & Tagihan</div>
+          <button type="button" class="btn btn-primary" onclick="window.print()">Cetak Laporan / PDF</button>
+        </div>
+        <div class="kop-surat">
+          <img id="kopLogo" src="" alt="Logo Kop">
+          <div class="kop-text">
+            <h2 id="kopNama">KOMUNITAS ARISAN</h2>
+            <p id="kopSub">Sistem Informasi Arisan & Iuran Anggota</p>
+            <p id="kopAlamat" style="font-size:11px;"></p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>No</th><th>Periode / Tgl</th><th>Anggota</th><th>Penerima</th><th>Nominal</th><th>Metode</th><th>Status</th></tr></thead>
+            <tbody id="laporanBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PENGATURAN & UBAH SANDI ADMIN -->
+    <div id="settingTab" class="section">
+      <div class="card">
+        <div class="card-title">Pengaturan Logo, Nama Komunitas & Kop Surat</div>
+        <div class="card-sub">Perubahan otomatis mengubah Login Admin, Dasbor, Kop Surat, dan Portal Pengguna.</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Nama Komunitas</label><input type="text" id="setNama"></div>
+          <div class="form-group"><label>Sub Judul</label><input type="text" id="setSub"></div>
+          <div class="form-group"><label>Alamat Kop Surat</label><input type="text" id="setAlamat"></div>
+          <div class="form-group"><label>Nominal Default (Rp)</label><input type="number" id="setNominal"></div>
+        </div>
+        <div class="form-group">
+          <label>Upload Logo Komunitas</label>
+          <input type="file" id="setLogoFile" accept="image/*" onchange="previewLogoUpload(event)">
+          <img id="previewLogo" src="" style="width:72px; height:72px; object-fit:contain; border:1px solid #cbd5e1; border-radius:8px; margin-top:8px; padding:4px;">
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>No. DANA</label><input type="text" id="setDana"></div>
+          <div class="form-group"><label>No. myBCA</label><input type="text" id="setBca"></div>
+          <div class="form-group"><label>No. BNI</label><input type="text" id="setBni"></div>
+          <div class="form-group"><label>No. Mandiri</label><input type="text" id="setMandiri"></div>
+          <div class="form-group"><label>No. BRI</label><input type="text" id="setBri"></div>
+        </div>
+        <button type="button" class="btn btn-success" onclick="simpanPengaturan()">Simpan Pengaturan</button>
+      </div>
+
+      <div class="card" style="border-left: 4px solid var(--blue);">
+        <div class="card-title">🔐 Ubah Sandi Admin</div>
+        <div class="card-sub">Perbarui kata sandi akun admin di database Google Sheets.</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Username Admin</label><input type="text" id="chgAdminUser" placeholder="admin"></div>
+          <div class="form-group">
+            <label>Sandi Saat Ini *</label>
+            <div class="input-icon-wrap">
+              <input type="password" id="oldAdminPass" placeholder="Sandi saat ini">
+              <button type="button" class="show-toggle" onclick="togglePassVisibility('oldAdminPass', this)">SHOW</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Sandi Baru *</label>
+            <div class="input-icon-wrap">
+              <input type="password" id="newAdminPass" placeholder="Sandi baru">
+              <button type="button" class="show-toggle" onclick="togglePassVisibility('newAdminPass', this)">SHOW</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Konfirmasi Sandi Baru *</label>
+            <div class="input-icon-wrap">
+              <input type="password" id="confirmAdminPass" placeholder="Ulangi sandi baru">
+              <button type="button" class="show-toggle" onclick="togglePassVisibility('confirmAdminPass', this)">SHOW</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="ubahSandiAdmin()">Simpan Sandi Baru</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+let DB = { settings: {}, users: [], jadwal: [], tagihan: [] };
+let uploadedLogoBase64 = "";
+let activeAdminSession = null;
+
+window.onload = async () => {
+  document.getElementById('currentDateLabel').innerText = new Date().toLocaleDateString('id-ID', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  });
+  await loadData();
+  const saved = localStorage.getItem('arisan_admin');
+  if (saved) {
+    const u = JSON.parse(saved);
+    setAdminProfile(u);
+    document.getElementById('loginView').style.display = 'none';
+    document.getElementById('appView').style.display = 'flex';
+  }
+};
+
+function setAdminProfile(u) {
+  activeAdminSession = u;
+  const nama = u.Nama_Lengkap || 'Administrator';
+  const uname = u.Username || 'admin';
+  document.getElementById('adminNameLabel').innerText = nama;
+  document.getElementById('adminUserLabel').innerText = `@${uname} • Admin`;
+  document.getElementById('welcomeHeader').innerText = `Welcome back, ${nama}!`;
+  document.getElementById('adminAvatar').innerText = nama.slice(0, 2).toUpperCase();
+  document.getElementById('chgAdminUser').value = uname;
+}
+
+function togglePassVisibility(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  if (inp.type === 'password') { inp.type = 'text'; if (btn) btn.innerText = 'HIDE'; }
+  else { inp.type = 'password'; if (btn) btn.innerText = 'SHOW'; }
+}
+
+function toggleRowPass(idx, btn) {
+  const el = document.getElementById(`rowPass-${idx}`);
+  if (!el) return;
+  const realPass = el.dataset.pass || '';
+  if (el.dataset.shown === '1') {
+    el.innerText = '••••••••';
+    el.dataset.shown = '0';
+    if (btn) btn.innerText = 'Lihat';
+  } else {
+    el.innerText = realPass || '-';
+    el.dataset.shown = '1';
+    if (btn) btn.innerText = 'Tutup';
+  }
+}
+
+function copyRowPass(idx, btn) {
+  const el = document.getElementById(`rowPass-${idx}`);
+  if (!el) return;
+  const pass = el.dataset.pass || '';
+  if (!pass) return;
+  navigator.clipboard.writeText(pass).then(() => {
+    if (btn) {
+      const oldText = btn.innerText;
+      btn.innerText = 'Tersalin';
+      setTimeout(() => { btn.innerText = oldText; }, 1200);
+    }
+  }).catch(() => {
+    alert('Sandi: ' + pass);
+  });
+}
+
+async function loadData() {
+  const res = await fetch(SCRIPT_URL + "?action=getAllData");
+  const json = await res.json();
+  if (json.status === 'success') {
+    DB = json;
+    applyBranding();
+    renderAll();
+  }
+}
+
+function applyBranding() {
+  const s = DB.settings || {};
+  const logo = s.logo_base64 || DEFAULT_LOGO;
+  uploadedLogoBase64 = s.logo_base64 || "";
+
+  ['loginLogo', 'navLogo', 'kopLogo', 'previewLogo'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.src = logo;
+  });
+
+  const namaKom = s.nama_komunitas || 'KOMUNITAS ARISAN';
+  document.getElementById('loginCommunityName').innerText = namaKom;
+  document.getElementById('navTitle').innerText = namaKom;
+  document.getElementById('kopNama').innerText = namaKom;
+  document.getElementById('kopSub').innerText = s.sub_judul || 'Sistem Informasi Arisan & Iuran Anggota';
+  document.getElementById('kopAlamat').innerText = s.alamat_kop || '';
+
+  document.getElementById('setNama').value = s.nama_komunitas || '';
+  document.getElementById('setSub').value = s.sub_judul || '';
+  document.getElementById('setAlamat').value = s.alamat_kop || '';
+  document.getElementById('setNominal').value = s.nominal_default || 500000;
+  document.getElementById('jdwNominal').value = s.nominal_default || 500000;
+  document.getElementById('setDana').value = s.rekening_dana || '';
+  document.getElementById('setBca').value = s.rekening_bca || '';
+  document.getElementById('setBni').value = s.rekening_bni || '';
+  document.getElementById('setMandiri').value = s.rekening_mandiri || '';
+  document.getElementById('setBri').value = s.rekening_bri || '';
+}
+
+async function handleLogin() {
+  const username = document.getElementById('logUser').value.trim();
+  const password = document.getElementById('logPass').value.trim();
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    body: JSON.stringify({ action: 'login', portal: 'admin', username, password })
+  });
+  const json = await res.json();
+  if (json.status === 'success') {
+    localStorage.setItem('arisan_admin', JSON.stringify(json.user));
+    setAdminProfile(json.user);
+    document.getElementById('loginView').style.display = 'none';
+    document.getElementById('appView').style.display = 'flex';
+    await loadData();
+  } else {
+    document.getElementById('loginMsg').innerText = json.message;
+  }
+}
+
+function logout() {
+  localStorage.removeItem('arisan_admin');
+  location.reload();
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.side-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+function bukaFormTambahAnggota() {
+  resetFormAnggota();
+  switchTab('anggotaTab', document.getElementById('menuAkunBtn'));
+  document.getElementById('usrNama').focus();
+}
+
+function renderAll() {
+  document.getElementById('statAnggota').innerText = DB.users.length;
+  document.getElementById('statJadwal').innerText = DB.jadwal.length;
+
+  let lunasCount = 0, pendingCount = 0, lunasRp = 0, belumRp = 0;
+  DB.tagihan.forEach(t => {
+    const nom = Number(t.Nominal || 0);
+    if (t.Status_Bayar === 'Lunas') { lunasCount++; lunasRp += nom; }
+    else { pendingCount++; belumRp += nom; }
+  });
+
+  document.getElementById('statLunasCount').innerText = lunasCount;
+  document.getElementById('statPendingCount').innerText = pendingCount;
+  document.getElementById('totalNominalSummary').innerText = 'Total Kas Terdata: Rp ' + (lunasRp + belumRp).toLocaleString('id-ID');
+  document.getElementById('lblLunasRp').innerText = 'Lunas: Rp ' + lunasRp.toLocaleString('id-ID');
+  document.getElementById('lblBelumRp').innerText = 'Belum: Rp ' + belumRp.toLocaleString('id-ID');
+
+  const chartEl = document.getElementById('barChartArea');
+  const bars = DB.jadwal.slice(-6);
+  const maxVal = Math.max(...bars.map(b => Number(b.Nominal_Iuran || 0)), 1);
+  chartEl.innerHTML = bars.length ? bars.map(b => {
+    const pct = Math.max(15, Math.round((Number(b.Nominal_Iuran || 0) / maxVal) * 100));
+    return `<div class="bar-col"><div class="bar-fill" style="height:${pct}%"></div><div class="bar-lbl">${(b.Bulan_Tahun || '').slice(0,3)}</div></div>`;
+  }).join('') : '<p style="font-size:12px; color:#94a3b8; margin:auto;">Belum ada data grafik</p>';
+
+  document.getElementById('dashJadwalBody').innerHTML = DB.jadwal.map(j => `
+    <tr>
+      <td><b>${j.Bulan_Tahun}</b></td>
+      <td>${j.Tanggal_Arisan}</td>
+      <td>${j.Nama_Penerima}</td>
+      <td>${j.Info_Rekening_Penerima}</td>
+      <td>Rp ${Number(j.Nominal_Iuran).toLocaleString('id-ID')}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('checkboxPenerima').innerHTML = DB.users.map(u => `
+    <label style="display:flex; align-items:center; gap:8px; background:#fff; padding:8px; border-radius:6px; border:1px solid #e2e8f0; cursor:pointer;">
+      <input type="checkbox" name="penerimaCb" value="${u.ID_User}" style="width:auto;">
+      <span><b>${u.Nama_Lengkap}</b><br><small style="color:#64748b;">${u.Bank_Ewallet}: ${u.No_Rekening}</small></span>
+    </label>
+  `).join('');
+
+  document.getElementById('adminTagihanBody').innerHTML = DB.tagihan.map(t => {
+    const cls = t.Status_Bayar === 'Lunas' ? 'badge-lunas' : (t.Status_Bayar === 'Menunggu Verifikasi' ? 'badge-pending' : 'badge-belum');
+    return `
+      <tr>
+        <td>${t.Tanggal_Arisan}</td>
+        <td><b>${t.Nama_Anggota}</b></td>
+        <td>${t.Penerima_Arisan}</td>
+        <td>${t.Rekening_Tujuan}</td>
+        <td>Rp ${Number(t.Nominal).toLocaleString('id-ID')}</td>
+        <td>${t.Metode_Bayar}</td>
+        <td><span class="badge ${cls}">${t.Status_Bayar}</span></td>
+        <td>${t.Status_Bayar !== 'Lunas' ? `<button type="button" class="btn btn-success btn-sm" onclick="verifikasi('${t.ID_Tagihan}', 'Lunas')">Lunas</button>` : '✔'}</td>
+      </tr>
+    `;
+  }).join('');
+
+  document.getElementById('anggotaBody').innerHTML = DB.users.map((u, idx) => {
+    const safePass = String(u.Password ?? '').replace(/"/g, '&quot;');
+    return `
+      <tr>
+        <td><b>${u.Nama_Lengkap}</b></td>
+        <td>${u.Username}</td>
+        <td style="white-space:nowrap;">
+          <code id="rowPass-${idx}" data-pass="${safePass}" data-shown="0" style="background:#f1f5f9; padding:3px 7px; border-radius:6px; font-size:12px;">••••••••</code>
+          <button type="button" class="btn btn-outline btn-sm" onclick="toggleRowPass(${idx}, this)">Lihat</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="copyRowPass(${idx}, this)">Salin</button>
+        </td>
+        <td>${u.Role}</td>
+        <td>${u.Bank_Ewallet} - ${u.No_Rekening} (${u.Atas_Nama})</td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="editAnggotaByIndex(${idx})">Edit</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="hapusAnggotaByIndex(${idx})">Hapus</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  document.getElementById('laporanBody').innerHTML = DB.tagihan.map((t, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${t.Bulan_Tahun} (${t.Tanggal_Arisan})</td>
+      <td>${t.Nama_Anggota}</td>
+      <td>${t.Penerima_Arisan}</td>
+      <td>Rp ${Number(t.Nominal).toLocaleString('id-ID')}</td>
+      <td>${t.Metode_Bayar}</td>
+      <td>${t.Status_Bayar}</td>
+    </tr>
+  `).join('');
+}
+
+async function simpanJadwal() {
+  const checked = Array.from(document.querySelectorAll('input[name="penerimaCb"]:checked')).map(cb => cb.value);
+  if (!checked.length) return alert('Pilih minimal 1 penerima arisan!');
+  const penerimaList = DB.users.filter(u => checked.includes(u.ID_User));
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'buatJadwalDanTagihan',
+      bulan_tahun: document.getElementById('jdwBulan').value,
+      tanggal_arisan: document.getElementById('jdwTanggal').value,
+      nominal: document.getElementById('jdwNominal').value,
+      penerimaList
+    })
+  });
+  const json = await res.json();
+  alert(json.message);
+  await loadData();
+}
+
+async function verifikasi(id_tagihan, status_baru) {
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    body: JSON.stringify({ action: 'verifikasiTagihan', id_tagihan, status_baru })
+  });
+  const json = await res.json();
+  alert(json.message);
+  await loadData();
+}
+
+function editAnggotaByIndex(idx) {
+  const u = DB.users[idx];
+  if (!u) return;
+  document.getElementById('formAnggotaTitle').innerText = '✏️ Edit Akun Pengguna';
+  document.getElementById('btnSimpanAnggota').innerText = 'Simpan Perubahan';
+  document.getElementById('usrId').value = u.ID_User || '';
+  document.getElementById('usrNama').value = u.Nama_Lengkap || '';
+  document.getElementById('usrUsername').value = u.Username || '';
+  document.getElementById('usrPassword').value = u.Password || '';
+  document.getElementById('usrHp').value = u.No_HP || '';
+  document.getElementById('usrRole').value = u.Role || 'user';
+  document.getElementById('usrBank').value = u.Bank_Ewallet || 'DANA';
+  document.getElementById('usrRek').value = u.No_Rekening || '';
+  document.getElementById('usrAn').value = u.Atas_Nama || '';
+}
+
+function resetFormAnggota() {
+  document.getElementById('formAnggotaTitle').innerText = '➕ Tambah Akun Anggota / Admin Baru';
+  document.getElementById('btnSimpanAnggota').innerText = 'Simpan Akun Baru';
+  ['usrId','usrNama','usrUsername','usrPassword','usrHp','usrRek','usrAn'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('usrRole').value = 'user';
+  document.getElementById('usrBank').value = 'DANA';
+}
+
+async function simpanAnggota() {
+  const nama = document.getElementById('usrNama').value.trim();
+  const username = document.getElementById('usrUsername').value.trim();
+  const password = document.getElementById('usrPassword').value.trim();
+  if (!nama || !username || !password) return alert('Nama Lengkap, Username, dan Password wajib diisi!');
+
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'saveUser',
+      id_user: document.getElementById('usrId').value.trim(),
+      nama, username, password,
+      no_hp: document.getElementById('usrHp').value.trim(),
+      role: document.getElementById('usrRole').value,
+      bank: document.getElementById('usrBank').value,
+      no_rek: document.getElementById('usrRek').value.trim(),
+      atas_nama: document.getElementById('usrAn').value.trim()
+    })
+  });
+  const json = await res.json();
+  alert(json.message);
+  if (json.status === 'success') { resetFormAnggota(); await loadData(); }
+}
+
+async function hapusAnggotaByIndex(idx) {
+  const u = DB.users[idx];
+  if (!u) return;
+  if (!confirm(`Hapus akun "${u.Nama_Lengkap}" (${u.Username})?`)) return;
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    body: JSON.stringify({ action: 'deleteUser', id_user: u.ID_User, username: u.Username })
+  });
+  const json = await res.json();
+  alert(json.message);
+  if (json.status === 'success') await loadData();
+}
+
+function previewLogoUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      const maxW = 160;
+      canvas.width = maxW;
+      canvas.height = img.height * (maxW / img.width);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      uploadedLogoBase64 = canvas.toDataURL('image/png');
+      document.getElementById('previewLogo').src = uploadedLogoBase64;
+    };
+    img.src = evt.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function simpanPengaturan() {
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'saveSettings',
+      settings: {
+        nama_komunitas: document.getElementById('setNama').value,
+        sub_judul: document.getElementById('setSub').value,
+        alamat_kop: document.getElementById('setAlamat').value,
+        nominal_default: document.getElementById('setNominal').value,
+        logo_base64: uploadedLogoBase64,
+        rekening_dana: document.getElementById('setDana').value,
+        rekening_bca: document.getElementById('setBca').value,
+        rekening_bni: document.getElementById('setBni').value,
+        rekening_mandiri: document.getElementById('setMandiri').value,
+        rekening_bri: document.getElementById('setBri').value
+      }
+    })
+  });
+  const json = await res.json();
+  alert(json.message);
+  await loadData();
+}
+
+async function ubahSandiAdmin() {
+  const username = document.getElementById('chgAdminUser').value.trim();
+  const old_password = document.getElementById('oldAdminPass').value.trim();
+  const new_password = document.getElementById('newAdminPass').value.trim();
+  const confirm_password = document.getElementById('confirmAdminPass').value.trim();
+
+  if (!username || !old_password || !new_password || !confirm_password) return alert('Semua kolom ubah sandi wajib diisi!');
+  if (new_password !== confirm_password) return alert('Konfirmasi sandi baru tidak cocok!');
+
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    body: JSON.stringify({ action: 'changeAdminPassword', username, old_password, new_password })
+  });
+  const json = await res.json();
+  alert(json.message);
+  if (json.status === 'success') {
+    ['oldAdminPass', 'newAdminPass', 'confirmAdminPass'].forEach(id => document.getElementById(id).value = '');
+    if (activeAdminSession) {
+      activeAdminSession.Password = new_password;
+      localStorage.setItem('arisan_admin', JSON.stringify(activeAdminSession));
+    }
+    await loadData();
+  }
+}
+</script>
+</body>
+</html>
